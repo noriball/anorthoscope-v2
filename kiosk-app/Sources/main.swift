@@ -311,6 +311,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         decisionHandler(type == .camera && origin.host == "127.0.0.1" ? .grant : .deny)
     }
 
+    // JavaScript の confirm() / alert() を macOS のダイアログで出す。
+    // WKWebView は、これを実装しないと confirm() が常に false を返し（alert() は何も出ず）、
+    // 「画像・スリットの削除」のように confirm で確認する操作が、無言で何も起きなくなる。
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptConfirmPanelWithMessage message: String,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping (Bool) -> Void
+    ) {
+        let alert = NSAlert()
+        alert.messageText = message
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "キャンセル")
+        completionHandler(alert.runModal() == .alertFirstButtonReturn)
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptAlertPanelWithMessage message: String,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping () -> Void
+    ) {
+        let alert = NSAlert()
+        alert.messageText = message
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
+        completionHandler()
+    }
+
     private func enterKioskPresentation() {
         // Dock・メニューバーを隠し、Force Quit ウインドウ等も出せなくする。
         // 通常モードと違いメニューを一切作らないため、Cmd+Q は元々どこにもバインドされていない
