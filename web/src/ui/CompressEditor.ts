@@ -186,7 +186,9 @@ export class CompressEditor {
   private rawPrevX = 0;
   private rawPrevY = 0;
   private lastFoldK = 0; // 直前に描いた点のピース番号（境界またぎ検出用）
-  private undoStack: { ctx: CanvasRenderingContext2D; data: ImageData }[] = [];
+  // 同じ group の項目は「元に戻す」1回でまとめて戻す（消去は、複数の層をまとめて消すため）
+  private undoStack: ({ ctx: CanvasRenderingContext2D; data: ImageData; group: number } | { restore: () => void; group: number })[] = [];
+  private undoGroup = 0;
 
   constructor(
     onSaved: (d: Drawing) => void,
@@ -546,25 +548,73 @@ export class CompressEditor {
   // =========================================================
   // 手描き
   // =========================================================
-  private snapshot(ctx: CanvasRenderingContext2D): void {
-    this.undoStack.push({ ctx, data: ctx.getImageData(0, 0, PAINT_SIZE, PAINT_SIZE) });
+  /** group を省くと、新しい 1 操作ぶん。同じ値を渡した項目は、まとめて戻る */
+  private snapshot(ctx: CanvasRenderingContext2D, group = ++this.undoGroup): void {
+    this.undoStack.push({ ctx, data: ctx.getImageData(0, 0, PAINT_SIZE, PAINT_SIZE), group });
     if (this.undoStack.length > UNDO_LIMIT) this.undoStack.shift();
   }
 
   private undo(): void {
-    const prev = this.undoStack.pop();
-    if (!prev) return;
-    prev.ctx.putImageData(prev.data, 0, 0);
-    if (prev.ctx === this.fctx) this.fullDirty = true;
-    if (prev.ctx === this.wctx) this.wedgeDirty = true;
+    const top = this.undoStack[this.undoStack.length - 1];
+    if (!top) return;
+    while (this.undoStack.length > 0 && this.undoStack[this.undoStack.length - 1].group === top.group) {
+      const prev = this.undoStack.pop()!;
+      if ("restore" in prev) {
+        prev.restore();
+        continue;
+      }
+      prev.ctx.putImageData(prev.data, 0, 0);
+      if (prev.ctx === this.fctx) this.fullDirty = true;
+      if (prev.ctx === this.wctx) this.wedgeDirty = true;
+      if (prev.ctx === this.sctx) {
+        this.hasImage = true; // 下絵のスナップショットは、下絵があるときだけ取る
+        this.fullDirty = true;
+      }
+    }
     this.render();
   }
 
+  /** 消去：描いた線だけでなく、読み込んだ下絵（保存した絵を開き直したとき）と、右に置いた写真も消す。
+   *  「元に戻す」1 回で、すべて元に戻る。 */
   private clearArt(): void {
-    this.snapshot(this.fctx);
-    this.snapshot(this.wctx);
+    this.stopCameraLive();
+    const group = ++this.undoGroup;
+    this.snapshot(this.fctx, group);
+    this.snapshot(this.wctx, group);
+    if (this.hasImage) this.snapshot(this.sctx, group);
+    if (this.photoBitmap) {
+      const bmp = this.photoBitmap;
+      const keep = {
+        w: this.photoNaturalW,
+        h: this.photoNaturalH,
+        base: this.photoBaseScale,
+        x: this.photoX,
+        y: this.photoY,
+        scale: this.photoScale,
+        auto: this.photoAutoFit,
+      };
+      this.undoStack.push({
+        group,
+        restore: () => {
+          this.photoBitmap = bmp;
+          this.photoNaturalW = keep.w;
+          this.photoNaturalH = keep.h;
+          this.photoBaseScale = keep.base;
+          this.photoX = keep.x;
+          this.photoY = keep.y;
+          this.photoScale = keep.scale;
+          this.photoAutoFit = keep.auto;
+          this.renderWedgePhoto();
+          this.syncPhotoTool();
+          this.wedgeDirty = true;
+        },
+      });
+    }
     this.fctx.clearRect(0, 0, PAINT_SIZE, PAINT_SIZE);
     this.wctx.clearRect(0, 0, PAINT_SIZE, PAINT_SIZE);
+    this.sctx.clearRect(0, 0, PAINT_SIZE, PAINT_SIZE);
+    this.hasImage = false;
+    this.clearWedgePhoto();
     this.fullDirty = true;
     this.wedgeDirty = true;
     this.render();
@@ -599,7 +649,7 @@ export class CompressEditor {
    */
   private previewShape(): void {
     const top = this.undoStack[this.undoStack.length - 1];
-    if (!top || top.ctx !== this.activeCtx) return;
+    if (!top || !("ctx" in top) || top.ctx !== this.activeCtx) return;
     top.ctx.putImageData(top.data, 0, 0);
     this.commitShape();
   }
