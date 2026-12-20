@@ -200,6 +200,7 @@ export class CompressEditor {
     this.onUseWithoutSaving = onUseWithoutSaving;
     this.onSlitMaskChanged = onSlitMaskChanged;
     this.onClose = onClose;
+    document.addEventListener("keydown", this.onUndoKey);
     for (const c of [
       this.src,
       this.fullArt,
@@ -552,6 +553,29 @@ export class CompressEditor {
   private snapshot(ctx: CanvasRenderingContext2D, group = ++this.undoGroup): void {
     this.undoStack.push({ ctx, data: ctx.getImageData(0, 0, PAINT_SIZE, PAINT_SIZE), group });
     if (this.undoStack.length > UNDO_LIMIT) this.undoStack.shift();
+  }
+
+  /** Cmd+Z / Ctrl+Z：開いている編集の「元に戻す」（スリット形状の編集が開いていればそちら） */
+  private readonly onUndoKey = (e: KeyboardEvent): void => {
+    if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "z") return;
+    const el = e.target as HTMLElement | null;
+    // 文字・数値の入力欄では、その入力欄の「取り消し」をそのまま使う
+    if (el && (el.isContentEditable || el.tagName === "TEXTAREA")) return;
+    if (el && el.tagName === "INPUT" && /^(text|number|search|email|url|tel|password)$/.test((el as HTMLInputElement).type)) return;
+    if (!this.slitShapeModal.classList.contains("hidden")) {
+      e.preventDefault();
+      this.undoSlitShape();
+      return;
+    }
+    const editorOpen = !this.root.classList.contains("hidden");
+    const modalOpen = !this.loadModal.classList.contains("hidden") || !this.exportModal.classList.contains("hidden");
+    if (!editorOpen || modalOpen || this.isLiveCamera()) return;
+    e.preventDefault();
+    this.undo();
+  };
+
+  private isLiveCamera(): boolean {
+    return !!this.cam;
   }
 
   private undo(): void {
@@ -1637,8 +1661,10 @@ export class CompressEditor {
 
     const actRow = document.createElement("div");
     actRow.className = "export-row";
+    const undoSlitBtn = pbtn(t("common.undo"), () => this.undoSlitShape());
+    undoSlitBtn.title = `${t("common.undo")} (⌘Z / Ctrl+Z)`;
     actRow.append(
-      pbtn(t("common.undo"), () => this.undoSlitShape()),
+      undoSlitBtn,
       pbtn(t("common.clear"), () => this.clearSlitShapeToBlank()),
       pbtn(t("compress.resetToDefault"), () => this.resetSlitShapeToDefault()),
     );
@@ -1820,8 +1846,10 @@ export class CompressEditor {
     // 元に戻す・消去
     const actGroup = document.createElement("div");
     actGroup.className = "paint-group";
+    const undoBtn = pbtn(t("common.undo"), () => this.undo());
+    undoBtn.title = `${t("common.undo")} (⌘Z / Ctrl+Z)`;
     actGroup.append(
-      pbtn(t("common.undo"), () => this.undo()),
+      undoBtn,
       pbtn(t("common.clear"), () => this.clearArt()),
     );
 
