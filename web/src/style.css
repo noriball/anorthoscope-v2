@@ -672,6 +672,10 @@ body {
   display: none;
 }
 .about-panel {
+  /* 背景がグレーなので、文字と線を本体より明るくする */
+  --text: #f0f0f4;
+  --text-dim: #cfd1d8;
+  --border-hi: #9a9da8;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -679,9 +683,9 @@ body {
   max-height: 100%;
   overflow: auto;
   padding: 28px 32px 22px;
-  border: 1px solid #565660;
+  border: 1px solid #7c7f8a;
   border-radius: 12px;
-  background: #16161c;
+  background: var(--about-bg);
   /* 和文フォントを先にすると、キリル文字などが全角幅になって間のびする */
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -728,6 +732,15 @@ body {
   width: 100%;
   aspect-ratio: 1;
 }
+/* 2画面目：上から降りてきて左の絵に重なる円盤 */
+.about-left {
+  position: relative;
+}
+.about-figure .about-plate {
+  position: absolute;
+  inset: 0 0 auto;
+  visibility: hidden;
+}
 .about-figure figcaption {
   margin-top: 8px;
   text-align: center;
@@ -751,6 +764,7 @@ body {
   margin: 12px auto 0;
   font-size: 15px;
   line-height: 1.75;
+  color: var(--text);
   text-wrap: pretty;
 }
 .about-hint {
@@ -767,7 +781,7 @@ body {
   gap: 10px;
   margin-bottom: -22px;
   padding: 8px 0 22px;
-  background: #16161c;
+  background: var(--about-bg);
   display: flex;
   align-items: center;
   justify-content: space-between;
