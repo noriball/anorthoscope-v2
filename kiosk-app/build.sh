@@ -65,6 +65,7 @@ sed -e "s|<string>AnorthoscopeKiosk</string>|<string>$APP_NAME</string>|g" \
     -e "s|<string>Anorthoscope Kiosk</string>|<string>$DISPLAY_NAME</string>|g" \
     -e "s|<string>jp.noriball.anorthoscope.kiosk</string>|<string>$BUNDLE_ID</string>|g" \
     "$HERE/Info.plist" > "$APP_DIR/Contents/Info.plist"
+cp "$HERE/icon/AppIcon.icns" "$APP_DIR/Contents/Resources/AppIcon.icns"
 printf 'APPL????' > "$APP_DIR/Contents/PkgInfo"
 # docs/ の中身（index.html・assets・data・presets）をそのままリソースへ
 cp -R "$DOCS_DIR/." "$APP_DIR/Contents/Resources/site/"

@@ -66,6 +66,7 @@ Universal 2（x86_64 + arm64）バイナリを作る、依存ゼロの最小構�
 kiosk-app/
   Sources/main.swift   アプリ本体（Cocoa + WebKit、外部依存なし）
   Info.plist            アプリの Info.plist
+  icon/                  アプリアイコン（icon.html を直して make-icon.sh を実行すると AppIcon.icns ができる）
   build.sh               ビルドスクリプト（web ビルド→Swift コンパイル→.app 組み立て→署名）
   install.sh              /Applications へコピーするだけ（自動起動はまだ入れない）
   kiosk-on.sh              完全キオスク ON（LaunchAgent 登録＋今すぐ起動）

@@ -6,6 +6,8 @@
 	<string>AnorthoscopeKiosk</string>
 	<key>CFBundleDisplayName</key>
 	<string>Anorthoscope Kiosk</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>jp.noriball.anorthoscope.kiosk</string>
 	<key>CFBundleVersion</key>
