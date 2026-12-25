@@ -36,6 +36,8 @@ export const fr: Record<TranslationKey, string> = {
   "guide.rows.slitPlate.location": "Fente : Afficher (activé/désactivé)",
   "guide.rows.slitCount.action": "Changer le nombre de fentes",
   "guide.rows.slitCount.location": "Fente : Nombre − +",
+  "guide.rows.slitToggle.action": "Fermer / ouvrir chaque fente à l’arrêt",
+  "guide.rows.slitToggle.location": "À l’arrêt, cliquer sur une fente du disque gauche (fermée = pointillés)",
   "guide.rows.draw.action": "Dessiner votre propre image (sur l'un ou l'autre cercle)",
   "guide.rows.draw.location": "Image : Choisir / Créer → + Nouveau",
   "guide.rows.gallery.action": "Récupérer, modifier ou supprimer un dessin enregistré",

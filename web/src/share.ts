@@ -33,6 +33,7 @@ export function encodeShareState(s: ShareState): string {
   q.set("ir", String(Math.round(p.imageRotFactor)));
   q.set("sr", String(Math.round(p.slitRotFactor)));
   q.set("sl", String(Math.round(p.numSlits)));
+  if (p.slitOffMask !== 0) q.set("so", String(p.slitOffMask));
   q.set("fa", p.fadeAlpha.toFixed(4));
   q.set("si", p.showImage ? "1" : "0");
   q.set("gl", p.showGuideLines ? "1" : "0");
@@ -77,6 +78,8 @@ export function decodeShareState(search: string): DecodedShareState | null {
   if (sr !== undefined) params.slitRotFactor = clamp(Math.round(sr), ROT_FACTOR_MIN, ROT_FACTOR_MAX);
   const sl = num("sl");
   if (sl !== undefined) params.numSlits = clamp(Math.round(sl), SLITS_MIN, SLITS_MAX);
+  const so = num("so");
+  if (so !== undefined) params.slitOffMask = clamp(Math.round(so), 0, 2 ** SLITS_MAX - 1);
   const fa = num("fa");
   if (fa !== undefined) params.fadeAlpha = clamp(fa, FADE_MIN, FADE_MAX);
   const si = bool("si");

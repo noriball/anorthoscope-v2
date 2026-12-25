@@ -36,6 +36,8 @@ export const zh: Record<TranslationKey, string> = {
   "guide.rows.slitPlate.location": "狭缝：显示（开/关）",
   "guide.rows.slitCount.action": "更改狭缝的数量",
   "guide.rows.slitCount.location": "狭缝：数量 − +",
+  "guide.rows.slitToggle.action": "停止时逐条关闭／打开狭缝",
+  "guide.rows.slitToggle.location": "停止后点击左侧圆盘上的狭缝（关闭后显示为虚线）",
   "guide.rows.draw.action": "自己绘制图片（可画在左右两个圆上）",
   "guide.rows.draw.location": "图片：选择 / 新建 → ＋新建",
   "guide.rows.gallery.action": "调用、编辑或删除已保存的图片",

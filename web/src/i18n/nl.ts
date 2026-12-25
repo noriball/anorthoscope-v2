@@ -36,6 +36,8 @@ export const nl: Record<TranslationKey, string> = {
   "guide.rows.slitPlate.location": "Spleet: Tonen (aan/uit)",
   "guide.rows.slitCount.action": "Wijzig het aantal spleten",
   "guide.rows.slitCount.location": "Spleet: Aantal − +",
+  "guide.rows.slitToggle.action": "Afzonderlijke spleten sluiten / openen bij stilstand",
+  "guide.rows.slitToggle.location": "Stop en klik op een spleet op de linkerschijf (gesloten = stippellijn)",
   "guide.rows.draw.action": "Teken je eigen afbeelding (op beide cirkels)",
   "guide.rows.draw.location": "Afbeelding: Kiezen / Maken → + Nieuw",
   "guide.rows.gallery.action": "Een opgeslagen tekening oproepen, bewerken of verwijderen",

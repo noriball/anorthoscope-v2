@@ -36,6 +36,8 @@ export const en: Record<TranslationKey, string> = {
   "guide.rows.slitPlate.location": "Slit: Show (on/off)",
   "guide.rows.slitCount.action": "Change the number of slits",
   "guide.rows.slitCount.location": "Slit: Count − +",
+  "guide.rows.slitToggle.action": "Close / open individual slits while stopped",
+  "guide.rows.slitToggle.location": "Stop, then click a slit on the left disc (closed = dotted)",
   "guide.rows.draw.action": "Draw your own picture (on either circle)",
   "guide.rows.draw.location": "Image: Select / Create → + New",
   "guide.rows.gallery.action": "Recall, edit, or delete a saved picture",

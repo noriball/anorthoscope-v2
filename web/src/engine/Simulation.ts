@@ -75,6 +75,17 @@ export class Simulation {
   private rightCy = 0;
   private plateR = 0; // スリット板の半径（回転画像を覆う）
 
+  // 個別に閉じたスリット（ビットマスク）と、クリック判定用に縮小したマスクの不透明度
+  private slitOffMask = 0;
+  private paused = false;
+  private static readonly HIT_SIZE = 256;
+  private maskHitAlpha: Uint8ClampedArray | null = null;
+
+  // 右パネルの軌跡を描き直す（rebuildRightPanel）ための記録
+  private playedTime = 0; // バッファをクリアしてからの再生秒数（これより前の軌跡は無い）
+  private frameDt = 1 / 60; // 再生中の1フレームの秒数。フェードはフレーム単位なので換算に使う
+  private manualImageAngle = 0; // 停止後に手で回した角度（右の軌跡には含まれない）
+
   // 縦横モード
   private stackAxis: "horizontal" | "vertical" = "horizontal";
 
@@ -159,6 +170,7 @@ export class Simulation {
       this.maskTint.width = size;
       this.maskTint.height = size;
       this.maskScaledForPlateR = this.plateR;
+      this.maskHitAlpha = null;
     }
     return this.maskScaled;
   }
@@ -227,7 +239,10 @@ export class Simulation {
       return { discs: [], r: 0 }; // 右にフォーカス中は左が非表示＝回転できない
     }
     if (this.focus === "left") {
-      return { discs: [{ x: this.stageW / 2, y: this.stageH / 2 }], r: this.plateR * this.zoomScale };
+      return {
+        discs: [{ x: this.stageW / 2 + this.panX, y: this.stageH / 2 + this.panY }],
+        r: this.plateR * this.zoomScale,
+      };
     }
     if (this.stackAxis === "vertical") {
       return { discs: [{ x: this.leftCx, y: this.leftCy }], r: this.plateR };
@@ -238,12 +253,131 @@ export class Simulation {
   /** 停止中に絵ディスクを手で回す：画像角度を delta 進め、左パネルを残像なしで描き直す */
   rotateImageBy(delta: number, showGuideLines: boolean): void {
     this.imageAngle += delta;
+    this.manualImageAngle += delta;
     if (this.picture && this.focus !== "right") {
       fillSolid(this.lctx, this.left, this.bgColor);
       this.drawLeftPanel(this.slitPlateOpacity >= 1, 1, this.bgColor);
     }
     this.composite(showGuideLines);
   }
+
+  /** 左の円盤上の点（ステージpx）にあるスリットの番号を返す（無ければ -1）。閉じたスリットも対象。
+   *  スリットは細いので tolerance（ステージpx）だけ外れても拾い、複数あれば最も近いものを選ぶ。 */
+  slitAt(x: number, y: number, tolerance: number): number {
+    const { discs, r } = this.getDiscLayout();
+    if (!this.picture || discs.length === 0 || r <= 0) return -1;
+    const zoom = r / this.plateR;
+    const dx = (x - discs[0].x) / zoom;
+    const dy = (y - discs[0].y) / zoom;
+    if (Math.hypot(dx, dy) > this.plateR) return -1;
+    const tol = tolerance / zoom;
+
+    const n = this.currentNumSlits;
+    let best = -1;
+    let bestDist = Infinity;
+    for (let i = 0; i < n; i++) {
+      // スリット i が +X 向きになる座標系へ回す
+      const a = -(this.slitAngle + (i * Math.PI * 2) / n);
+      const u = dx * Math.cos(a) - dy * Math.sin(a);
+      const v = dx * Math.sin(a) + dy * Math.cos(a);
+      const d = this.distanceToSlit(u, v, tol);
+      if (d <= tol && d < bestDist) {
+        best = i;
+        bestDist = d;
+      }
+    }
+    return best;
+  }
+
+  /** 角度0のスリットと点 (u,v) の距離。カスタム形状は tol の範囲だけ探し、無ければ Infinity */
+  private distanceToSlit(u: number, v: number, tol: number): number {
+    const mask = this.ensureMaskCanvas();
+    if (!mask) {
+      const du = Math.max(TRIM_OFFSET - u, 0, u - TRIM_OFFSET - this.trimWidth);
+      const dv = Math.max(Math.abs(v) - TRIM_HEIGHT / 2, 0);
+      return Math.hypot(du, dv);
+    }
+    const size = Simulation.HIT_SIZE;
+    if (!this.maskHitAlpha) {
+      // 描画用マスクを直接読み出すと以後の描画が遅くなり得るため、縮小コピーから1回だけ読む
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const cctx = must(c.getContext("2d", { willReadFrequently: true }));
+      cctx.drawImage(mask, 0, 0, size, size);
+      const data = cctx.getImageData(0, 0, size, size).data;
+      this.maskHitAlpha = new Uint8ClampedArray(size * size);
+      for (let i = 0; i < size * size; i++) this.maskHitAlpha[i] = data[i * 4 + 3];
+    }
+    const k = size / mask.width;
+    const px = u * k + size / 2;
+    const py = v * k + size / 2;
+    const rad = Math.ceil(tol * k);
+    let best = Infinity;
+    for (let y = Math.max(0, Math.floor(py) - rad); y <= Math.min(size - 1, Math.floor(py) + rad); y++) {
+      for (let x = Math.max(0, Math.floor(px) - rad); x <= Math.min(size - 1, Math.floor(px) + rad); x++) {
+        if (this.maskHitAlpha[y * size + x] < 64) continue;
+        best = Math.min(best, Math.max(0, Math.hypot(x + 0.5 - px, y + 0.5 - py) - 0.75) / k);
+      }
+    }
+    return best;
+  }
+
+  private isSlitOff(i: number): boolean {
+    return ((this.slitOffMask >> i) & 1) === 1;
+  }
+
+  /** 停止中にスリットの開閉や表示モードを変えたとき、右の軌跡を「今開いているスリットだけ」で描き直す。
+   *  軌跡は全スリットぶんが1枚に焼き込まれていて1本だけ消せないため、少し前まで角度を
+   *  巻き戻して再生し直す。各地点は最後に通ったスリットの像で上書きされるので、開いている
+   *  スリットの最大間隔を掃く時間だけ戻れば足りる。 */
+  rebuildRightPanel(params: Params): void {
+    this.slitOffMask = params.slitOffMask;
+    if (!this.picture || this.focus === "left") return;
+    fillSolid(this.rctx, this.right, this.bgColor);
+
+    const n = params.numSlits;
+    const open: number[] = [];
+    for (let i = 0; i < n; i++) if (!this.isSlitOff(i)) open.push(i);
+    if (open.length === 0 || this.pausedFadeFactor < Simulation.PAUSED_FADE_DONE) return;
+
+    const omega = Math.abs(BASE_OMEGA * params.speed);
+    const maxOmega = omega * Math.max(Math.abs(params.imageRotFactor), Math.abs(params.slitRotFactor));
+    const slitOmega = omega * Math.abs(params.slitRotFactor);
+    let gap = 0;
+    open.forEach((s, k) => {
+      const next = k + 1 < open.length ? open[k + 1] : open[0] + n;
+      gap = Math.max(gap, ((next - s) * Math.PI * 2) / n);
+    });
+    let time = Math.min(this.playedTime, slitOmega > 0 ? gap / slitOmega : 0);
+    if (params.fadeAlpha > 0) {
+      // フェードでほぼ見えなくなる（1%未満）より前は省く
+      const frames = Math.log(0.01) / Math.log(1 - params.fadeAlpha);
+      time = Math.min(time, frames * this.frameDt);
+    }
+    const maxSteps = Math.max(1, Math.floor(Simulation.REBUILD_MAX_STAMPS / open.length));
+    const steps = clamp(Math.ceil((time * maxOmega) / Simulation.MAX_ANGLE_STEP), 1, maxSteps);
+    const dt = time / steps;
+
+    const { imageAngle, slitAngle } = this;
+    this.imageAngle -= this.manualImageAngle;
+    this.advance(-time, params);
+    let pendingFrames = 0;
+    for (let s = 0; s < steps; s++) {
+      pendingFrames += dt / this.frameDt;
+      const whole = Math.floor(pendingFrames);
+      if (whole >= 1) {
+        this.fadeRightPanel(1 - Math.pow(1 - params.fadeAlpha, whole));
+        pendingFrames -= whole;
+      }
+      this.advance(dt, params);
+      this.stampRightPanelOnce(params);
+    }
+    this.imageAngle = imageAngle;
+    this.slitAngle = slitAngle;
+    // 停止してから進んだぶんのフェードも反映する
+    if (this.pausedFadeFactor < 1) this.fadeRightPanel(1 - this.pausedFadeFactor);
+  }
+  private static readonly REBUILD_MAX_STAMPS = 3000; // 描き直しの負荷の上限
 
   /** 現在のズーム倍率。main.ts がスワイプ/パン/ピンチの判別に使う */
   getZoomScale(): number {
@@ -260,14 +394,24 @@ export class Simulation {
     return { axis: "horizontal", x: this.stageW / 2, y: this.stageH * 0.94 };
   }
 
-  setFocus(mode: FocusMode): void {
+  /** 表示モードを切り替える。停止中は角度と軌跡を保ち、今見えている状態のまま描き直す
+   *  （reset すると再生するまで絵が出ないため）。再生中は最初から描き直す。 */
+  setFocus(mode: FocusMode, params: Params, paused: boolean): void {
     if (mode === this.focus) return;
     this.focus = mode;
     this.panX = 0;
     this.panY = 0;
     this.zoomScale = 1;
     this.recomputeLayout();
-    this.reset();
+    if (!paused || !this.picture) {
+      this.reset();
+      return;
+    }
+    if (mode !== "right") {
+      fillSolid(this.lctx, this.left, this.bgColor);
+      this.drawLeftPanel(this.slitPlateOpacity >= 1, 1, this.bgColor);
+    }
+    this.rebuildRightPanel(params);
   }
 
   /** dx/dy はステージ内部px単位（呼び出し側で CSS px から変換済み） */
@@ -423,6 +567,7 @@ export class Simulation {
   /** 左右の蓄積バッファを背景色で塗り潰して描き直す（角度は保持）。
    *  「絵を隠す」を停止中でも即座に反映させるために使う。 */
   blankBuffers(showGuideLines: boolean): void {
+    this.playedTime = 0;
     fillSolid(this.lctx, this.left, this.bgColor);
     fillSolid(this.rctx, this.right, this.bgColor);
     this.composite(showGuideLines);
@@ -432,6 +577,8 @@ export class Simulation {
   reset(): void {
     this.imageAngle = 0;
     this.slitAngle = 0;
+    this.playedTime = 0;
+    this.manualImageAngle = 0;
     fillSolid(this.lctx, this.left, this.bgColor);
     fillSolid(this.rctx, this.right, this.bgColor);
     this.composite(false);
@@ -445,6 +592,8 @@ export class Simulation {
    */
   render(dt: number, params: Params, paused: boolean): void {
     this.currentNumSlits = params.numSlits;
+    this.slitOffMask = params.slitOffMask;
+    this.paused = paused;
     this.showImage = params.showImage;
     this.advanceSlitPlateFade(dt, params.slitPlate);
     if (this.picture) {
@@ -452,6 +601,11 @@ export class Simulation {
       // （円盤オーバーレイがまだ薄いうちに、下の絵だけ先にクリップ・残像消去されるのを防ぐ）
       const useSlitClip = this.slitPlateOpacity >= 1;
       if (!paused) {
+        if (dt > 0) {
+          this.playedTime += dt;
+          this.frameDt += (dt - this.frameDt) * 0.1;
+          this.manualImageAngle = 0;
+        }
         // 1フレームぶんの回転角が大きい（高速再生）ほど、蓄積スタンプの間隔が空いて
         // 軌跡に隙間＝縞が出る。フェードは1回だけ行い、スタンプ（角度の更新込み）は
         // 一定角度以下になるよう分割して複数回行うことで隙間を埋める。
@@ -603,6 +757,7 @@ export class Simulation {
     const mask = this.ensureMaskCanvas();
 
     for (let i = 0; i < n; i++) {
+      if (this.isSlitOff(i)) continue;
       const theta = (i * Math.PI * 2) / n;
 
       // sample バッファに、スリット方向が水平になる向きで回転画像を描画
@@ -704,8 +859,8 @@ export class Simulation {
     }
     if (showGuides && this.picture && this.slitPlateOpacity < 1) {
       const guideAlpha = 1 - this.slitPlateOpacity;
-      this.drawGuideLines(leftGx, leftGy, guideAlpha);
-      this.drawGuideLines(rightGx, rightGy, guideAlpha);
+      this.drawGuideLines(leftGx, leftGy, guideAlpha, true);
+      this.drawGuideLines(rightGx, rightGy, guideAlpha, false);
     }
   }
 
@@ -731,7 +886,7 @@ export class Simulation {
     }
     if (showGuides && this.picture && (which !== "left" || this.slitPlateOpacity < 1)) {
       const guideAlpha = which === "left" ? 1 - this.slitPlateOpacity : 1;
-      this.drawGuideLines(cx, cy, guideAlpha);
+      this.drawGuideLines(cx, cy, guideAlpha, which === "left");
     }
     ctx.restore();
   }
@@ -756,6 +911,7 @@ export class Simulation {
     ctx.translate(cx, cy);
     ctx.rotate(this.slitAngle);
     for (let i = 0; i < n; i++) {
+      if (this.isSlitOff(i)) continue;
       ctx.save();
       ctx.rotate((i * Math.PI * 2) / n);
       if (mask) {
@@ -779,9 +935,50 @@ export class Simulation {
     this.vctx.globalAlpha = alpha;
     this.vctx.drawImage(this.plate, 0, 0);
     this.vctx.globalAlpha = 1;
+
+    // 閉じたスリットは板では見えなくなるため、選び直せる停止中だけ位置を点線で示す
+    if (this.paused && this.slitOffMask !== 0) {
+      this.vctx.save();
+      this.vctx.globalAlpha = alpha;
+      this.vctx.translate(cx, cy);
+      this.vctx.rotate(this.slitAngle);
+      for (let i = 0; i < n; i++) {
+        if (!this.isSlitOff(i)) continue;
+        this.vctx.save();
+        this.vctx.rotate((i * Math.PI * 2) / n);
+        this.drawOffSlit(this.vctx, mask);
+        this.vctx.restore();
+      }
+      this.vctx.restore();
+    }
   }
 
-  private drawGuideLines(cx: number, cy: number, alpha: number): void {
+  /** 閉じたスリットの目印（薄い赤の点線）。原点＝円の中心、+X 向き */
+  private drawOffSlit(ctx: CanvasRenderingContext2D, mask: HTMLCanvasElement | null): void {
+    ctx.save();
+    if (mask) {
+      // 曲がった形でも点線に見えるよう、スリットの形を同心円の輪で飛び飛びに切り抜いて描く
+      ctx.beginPath();
+      for (let r = TRIM_OFFSET; r < this.plateR; r += 10) {
+        ctx.moveTo(r + 4, 0);
+        ctx.arc(0, 0, r + 4, 0, Math.PI * 2);
+        ctx.moveTo(r, 0);
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+      }
+      ctx.clip("evenodd");
+      ctx.globalAlpha *= 0.6;
+      this.drawTintedMask(ctx, mask);
+    } else {
+      ctx.strokeStyle = "rgba(240,0,0,0.6)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 6]);
+      ctx.strokeRect(TRIM_OFFSET, -TRIM_HEIGHT / 2, this.trimWidth, TRIM_HEIGHT);
+    }
+    ctx.restore();
+  }
+
+  /** @param showOff 閉じたスリットを点線で示すか（左の円だけ。右には何も出さない） */
+  private drawGuideLines(cx: number, cy: number, alpha: number, showOff: boolean): void {
     const ctx = this.vctx;
     const n = this.currentNumSlits;
     const mask = this.ensureMaskCanvas();
@@ -792,9 +989,13 @@ export class Simulation {
     ctx.strokeStyle = "rgba(240,0,0,0.9)";
     ctx.lineWidth = 1;
     for (let i = 0; i < n; i++) {
+      const off = this.isSlitOff(i);
+      if (off && !showOff) continue;
       ctx.save();
       ctx.rotate((i * Math.PI * 2) / n);
-      if (mask) {
+      if (off) {
+        this.drawOffSlit(ctx, mask);
+      } else if (mask) {
         // 実際のスリット形状（マスクの輪郭）をそのまま赤く重ねて表示する
         this.drawTintedMask(ctx, mask);
       } else {

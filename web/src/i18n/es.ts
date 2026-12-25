@@ -36,6 +36,8 @@ export const es: Record<TranslationKey, string> = {
   "guide.rows.slitPlate.location": "Rendija: Mostrar (activado/desactivado)",
   "guide.rows.slitCount.action": "Cambiar el número de rendijas",
   "guide.rows.slitCount.location": "Rendija: Cantidad − +",
+  "guide.rows.slitToggle.action": "Cerrar / abrir rendijas una a una en pausa",
+  "guide.rows.slitToggle.location": "En pausa, clic en una rendija del disco izquierdo (cerrada = línea de puntos)",
   "guide.rows.draw.action": "Dibuja tu propia imagen (en cualquiera de los dos círculos)",
   "guide.rows.draw.location": "Imagen: Elegir / Crear → + Nuevo",
   "guide.rows.gallery.action": "Recuperar, editar o eliminar un dibujo guardado",

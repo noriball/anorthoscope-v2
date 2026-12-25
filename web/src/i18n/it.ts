@@ -36,6 +36,8 @@ export const it: Record<TranslationKey, string> = {
   "guide.rows.slitPlate.location": "Fenditura: Mostra (on/off)",
   "guide.rows.slitCount.action": "Cambia il numero di fenditure",
   "guide.rows.slitCount.location": "Fenditura: Numero − +",
+  "guide.rows.slitToggle.action": "Chiudere / aprire le singole fenditure da fermo",
+  "guide.rows.slitToggle.location": "Da fermo, clic su una fenditura del disco sinistro (chiusa = tratteggiata)",
   "guide.rows.draw.action": "Disegna la tua immagine (su uno dei due cerchi)",
   "guide.rows.draw.location": "Immagine: Scegli / Crea → + Nuovo",
   "guide.rows.gallery.action": "Richiama, modifica o elimina un disegno salvato",

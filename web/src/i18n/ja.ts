@@ -36,6 +36,8 @@ export const ja = {
   "guide.rows.slitPlate.location": "スリット：表示（オン/オフ）",
   "guide.rows.slitCount.action": "スリットの本数を変える",
   "guide.rows.slitCount.location": "スリット：本数 − +",
+  "guide.rows.slitToggle.action": "停止中にスリットを1本ずつ閉じる・開く",
+  "guide.rows.slitToggle.location": "停止して、左の円のスリットをクリック（閉じると点線）",
   "guide.rows.draw.action": "自分で絵を描く（左右の円に作画）",
   "guide.rows.draw.location": "画像：選択/作成 → ＋新規作成",
   "guide.rows.gallery.action": "保存した絵を呼び出す・編集・削除",

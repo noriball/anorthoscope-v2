@@ -98,6 +98,8 @@ export interface Params {
   slitRotFactor: number;
   /** スリット数 */
   numSlits: number;
+  /** 個別に閉じたスリットのビットマスク（i 番目が閉じていれば bit i が 1。0 なら全部開いている） */
+  slitOffMask: number;
   /** 絵（読み込んだ画像）の表示。false でスリットの動き・ガイドだけを見せる */
   showImage: boolean;
   /** 右パネルの赤ガイドライン表示 */
@@ -113,6 +115,7 @@ export const DEFAULT_PARAMS: Params = {
   imageRotFactor: -4, // 絵
   slitRotFactor: 1, // スリット
   numSlits: 4,
+  slitOffMask: 0,
   showImage: true,
   showGuideLines: true,
   slitPlate: false,

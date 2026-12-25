@@ -36,6 +36,8 @@ export const ko: Record<TranslationKey, string> = {
   "guide.rows.slitPlate.location": "슬릿: 표시(켜기/끄기)",
   "guide.rows.slitCount.action": "슬릿 개수 변경",
   "guide.rows.slitCount.location": "슬릿: 개수 − +",
+  "guide.rows.slitToggle.action": "정지 중에 슬릿을 하나씩 닫기 / 열기",
+  "guide.rows.slitToggle.location": "정지한 뒤 왼쪽 원의 슬릿을 클릭 (닫으면 점선)",
   "guide.rows.draw.action": "직접 그림 그리기(좌우 원 어디에나)",
   "guide.rows.draw.location": "이미지: 선택 / 만들기 → ＋새로 만들기",
   "guide.rows.gallery.action": "저장한 그림 불러오기 / 편집 / 삭제",

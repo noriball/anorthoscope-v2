@@ -36,6 +36,8 @@ export const de: Record<TranslationKey, string> = {
   "guide.rows.slitPlate.location": "Schlitz: Anzeigen (an/aus)",
   "guide.rows.slitCount.action": "Die Anzahl der Schlitze ändern",
   "guide.rows.slitCount.location": "Schlitz: Anzahl − +",
+  "guide.rows.slitToggle.action": "Einzelne Schlitze im Stillstand schließen / öffnen",
+  "guide.rows.slitToggle.location": "Anhalten, dann Schlitz auf der linken Scheibe anklicken (geschlossen = gepunktet)",
   "guide.rows.draw.action": "Ein eigenes Bild zeichnen (auf einem der beiden Kreise)",
   "guide.rows.draw.location": "Bild: Auswählen / Erstellen → + Neu",
   "guide.rows.gallery.action": "Ein gespeichertes Bild aufrufen, bearbeiten oder löschen",

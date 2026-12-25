@@ -36,6 +36,8 @@ export const pt: Record<TranslationKey, string> = {
   "guide.rows.slitPlate.location": "Fenda: Mostrar (ativado/desativado)",
   "guide.rows.slitCount.action": "Alterar o número de fendas",
   "guide.rows.slitCount.location": "Fenda: Quantidade − +",
+  "guide.rows.slitToggle.action": "Fechar / abrir fendas uma a uma em pausa",
+  "guide.rows.slitToggle.location": "Em pausa, clique numa fenda do disco esquerdo (fechada = pontilhado)",
   "guide.rows.draw.action": "Desenhe sua própria imagem (em qualquer um dos círculos)",
   "guide.rows.draw.location": "Imagem: Escolher / Criar → + Novo",
   "guide.rows.gallery.action": "Recuperar, editar ou excluir um desenho salvo",

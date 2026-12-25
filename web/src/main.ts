@@ -121,7 +121,7 @@ function randomizeParams(): void {
   if (slitRotFactor === 0) slitRotFactor = 1;
   const numSlits = randomInt(SLITS_MIN, SLITS_MAX);
   const fadeAlpha = randomFloat(FADE_MIN, FADE_MAX);
-  state.params = { ...state.params, speed, imageRotFactor, slitRotFactor, numSlits, fadeAlpha };
+  state.params = { ...state.params, speed, imageRotFactor, slitRotFactor, numSlits, slitOffMask: 0, fadeAlpha };
   if (state.images.length > 0) setIndex(randomInt(0, state.images.length - 1));
   if (state.slitShapes.length > 0) setSlitShape(randomInt(0, state.slitShapes.length - 1));
   bar.update();
@@ -260,6 +260,10 @@ function resetToDefaults(): void {
 const hooks: AppHooks = {
   getParams: () => state.params,
   setParams: (patch) => {
+    // 本数が変わると各スリットの位置も変わるため、個別の開閉は全部開いた状態に戻す
+    if (patch.numSlits !== undefined && patch.numSlits !== state.params.numSlits) {
+      patch = { ...patch, slitOffMask: 0 };
+    }
     state.params = { ...state.params, ...patch };
   },
   setBgColor: (hex) => {
@@ -281,6 +285,7 @@ const hooks: AppHooks = {
   togglePause: () => {
     state.paused = !state.paused;
     playButton.update(state.paused);
+    view.style.cursor = "";
     bar.update();
   },
   toggleFullscreen,
@@ -465,6 +470,29 @@ function discCenterAt(clientX: number, clientY: number): { x: number; y: number 
   return null;
 }
 
+const SLIT_HIT_TOLERANCE_MOUSE = 8; // px（CSS px）。細いスリットを狙いやすくする余裕
+const SLIT_HIT_TOLERANCE_TOUCH = 16;
+
+/** CSS 座標にある、停止中に個別に開閉できるスリットの番号（無ければ -1）。
+ *  スリットが「位置」「表示」どちらでも見えていないときは対象にしない。 */
+function slitIndexAt(e: PointerEvent): number {
+  if (!state.paused) return -1;
+  if (!state.params.showGuideLines && !state.params.slitPlate) return -1;
+  const rect = view.getBoundingClientRect();
+  const cssToStage = sim.getStageWidth() / rect.width;
+  const tol = e.pointerType === "touch" ? SLIT_HIT_TOLERANCE_TOUCH : SLIT_HIT_TOLERANCE_MOUSE;
+  return sim.slitAt(
+    (e.clientX - rect.left) * cssToStage,
+    (e.clientY - rect.top) * cssToStage,
+    tol * cssToStage,
+  );
+}
+
+function toggleSlit(i: number): void {
+  state.params = { ...state.params, slitOffMask: state.params.slitOffMask ^ (1 << i) };
+  sim.rebuildRightPanel(state.params);
+}
+
 // 2本指ピンチズーム用の状態
 const activePointers = new Map<number, { x: number; y: number }>();
 let lastPinchDist = 0;
@@ -517,10 +545,21 @@ view.addEventListener("pointermove", (e) => {
     return;
   }
 
-  if (!dragLast || !pointerDownPos) return;
+  if (!dragLast || !pointerDownPos) {
+    // ボタンを押していない移動：開閉できるスリットの上では指カーソルにする
+    view.style.cursor = slitIndexAt(e) >= 0 ? "pointer" : "";
+    return;
+  }
 
   // 停止中のディスク回転：掴んだ中心まわりの角度差ぶん、絵を回す
   if (dragMode === "rotate" && rotateCenter) {
+    // わずかな手ぶれはクリック（スリットの開閉・拡大）として扱う
+    if (
+      !isDragging &&
+      Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) <= FOCUS_DRAG_THRESHOLD
+    ) {
+      return;
+    }
     isDragging = true;
     const ang = Math.atan2(e.clientY - rotateCenter.y, e.clientX - rotateCenter.x);
     let delta = ang - rotateLastAngle;
@@ -552,7 +591,9 @@ view.addEventListener("pointerup", (e) => {
   if (activePointers.size < 2) lastPinchDist = 0;
 
   if (pointerDownPos && !isDragging) {
-    handleStageClick(e.clientX, e.clientY);
+    const slit = slitIndexAt(e);
+    if (slit >= 0) toggleSlit(slit);
+    else handleStageClick(e.clientX, e.clientY);
   } else if (
     isDragging &&
     dragMode === "swipe" &&
@@ -585,12 +626,12 @@ function handleFocusSwipe(totalDx: number, totalDy: number): void {
     if (Math.abs(totalDx) < FOCUS_SWIPE_THRESHOLD) return;
     const current = sim.getFocus();
     if (current === "left" || current === "right") {
-      sim.setFocus(current === "left" ? "right" : "left");
+      sim.setFocus(current === "left" ? "right" : "left", state.params, state.paused);
       syncFocusUI();
     }
   } else {
     if (totalDy < FOCUS_SWIPE_THRESHOLD) return; // 下方向のみ（上スワイプでは解除しない）
-    sim.setFocus("both");
+    sim.setFocus("both", state.params, state.paused);
     syncFocusUI();
   }
 }
@@ -598,7 +639,7 @@ function handleFocusSwipe(totalDx: number, totalDy: number): void {
 /** クリックされた位置から、フォーカス対象（左/右/解除）を決める */
 function handleStageClick(clientX: number, clientY: number): void {
   if (sim.getFocus() !== "both") {
-    sim.setFocus("both");
+    sim.setFocus("both", state.params, state.paused);
     syncFocusUI();
     return;
   }
@@ -606,10 +647,10 @@ function handleStageClick(clientX: number, clientY: number): void {
   // 縦画面（上下スタック）では上下、横画面（左右並び）では左右で判定する
   if (sim.getRotRatioAnchor().axis === "vertical") {
     const yCss = clientY - rect.top;
-    sim.setFocus(yCss < rect.height / 2 ? "left" : "right");
+    sim.setFocus(yCss < rect.height / 2 ? "left" : "right", state.params, state.paused);
   } else {
     const xCss = clientX - rect.left;
-    sim.setFocus(xCss < rect.width / 2 ? "left" : "right");
+    sim.setFocus(xCss < rect.width / 2 ? "left" : "right", state.params, state.paused);
   }
   syncFocusUI();
 }
@@ -644,7 +685,7 @@ window.addEventListener("keydown", (e) => {
     guide.hide();
     imagePicker.hide();
     if (sim.getFocus() !== "both") {
-      sim.setFocus("both");
+      sim.setFocus("both", state.params, state.paused);
       syncFocusUI();
     }
   }

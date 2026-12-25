@@ -36,6 +36,8 @@ export const ru: Record<TranslationKey, string> = {
   "guide.rows.slitPlate.location": "Щель: Показать (вкл./выкл.)",
   "guide.rows.slitCount.action": "Изменить количество щелей",
   "guide.rows.slitCount.location": "Щель: Количество − +",
+  "guide.rows.slitToggle.action": "Закрыть / открыть отдельные щели при остановке",
+  "guide.rows.slitToggle.location": "Остановите и щёлкните щель на левом диске (закрытая — пунктир)",
   "guide.rows.draw.action": "Нарисуйте свою картинку (на любом из кругов)",
   "guide.rows.draw.location": "Изображение: Выбрать / Создать → + Новое",
   "guide.rows.gallery.action": "Открыть, отредактировать или удалить сохранённый рисунок",

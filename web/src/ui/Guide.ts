@@ -10,6 +10,7 @@ const ROW_KEYS: [TranslationKey, TranslationKey][] = [
   ["guide.rows.slitLine.action", "guide.rows.slitLine.location"],
   ["guide.rows.slitPlate.action", "guide.rows.slitPlate.location"],
   ["guide.rows.slitCount.action", "guide.rows.slitCount.location"],
+  ["guide.rows.slitToggle.action", "guide.rows.slitToggle.location"],
   ["guide.rows.draw.action", "guide.rows.draw.location"],
   ["guide.rows.gallery.action", "guide.rows.gallery.location"],
   ["guide.rows.fullscreen.action", "guide.rows.fullscreen.location"],
