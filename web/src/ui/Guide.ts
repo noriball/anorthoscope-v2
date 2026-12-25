@@ -25,7 +25,8 @@ const ROWS: [string, string][] = ROW_KEYS.map(([a, b]) => [t(a), t(b)]);
 export class Guide {
   private readonly root: HTMLDivElement;
 
-  constructor() {
+  /** @param openAbout 「アノーソスコープとは？」を開く */
+  constructor(openAbout: () => void) {
     this.root = document.createElement("div");
     this.root.id = "guide";
     this.root.className = "hidden";
@@ -33,6 +34,7 @@ export class Guide {
       <div class="guide-panel">
         <h1>Anorthoscope Simulator</h1>
         <div class="sub">${t("guide.subtitle")}</div>
+        <button class="guide-about" type="button">${t("about.open")}</button>
         <table>${ROWS.map(
           ([k, v]) => `<tr><td>${k}</td><td class="key">${v}</td></tr>`,
         ).join("")}</table>
@@ -47,6 +49,7 @@ export class Guide {
       if ((e.target as HTMLElement).closest(".credit a")) return;
       this.hide();
     });
+    this.root.querySelector(".guide-about")!.addEventListener("click", () => openAbout());
     document.body.append(this.root);
   }
 

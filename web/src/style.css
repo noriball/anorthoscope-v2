@@ -624,6 +624,211 @@ body {
   text-decoration: underline;
 }
 
+/* ===== 解説「アノーソスコープとは？」 ===== */
+.guide-about {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0 auto 20px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  box-shadow: 0 3px 0 #a87f10;
+  color: #16161c;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+/* 「開く」ことを示す右向きの矢印 */
+.guide-about::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.guide-about:hover {
+  background: #ffe07a;
+}
+.guide-about:active {
+  box-shadow: none;
+  transform: translateY(3px);
+}
+#about {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.8);
+}
+#about.hidden {
+  display: none;
+}
+.about-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(680px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 28px 32px 22px;
+  border: 1px solid #565660;
+  border-radius: 12px;
+  background: #16161c;
+  /* 和文フォントを先にすると、キリル文字などが全角幅になって間のびする */
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.about-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.about-figure {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  height: min(340px, 44vh);
+}
+.about-figure > * {
+  display: none;
+  margin: 0;
+}
+.about-figure[data-figure="device"] .about-device,
+.about-figure[data-figure="pair"] figure,
+.about-figure[data-figure="right"] .about-right {
+  display: block;
+}
+.about-device {
+  height: 100%;
+}
+.about-figure figure {
+  flex: 0 1 auto;
+  width: min(290px, calc(44vh - 30px));
+  min-width: 0;
+}
+.about-figure canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.about-figure figcaption {
+  margin-top: 8px;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+.about-text {
+  flex: 0 0 auto;
+  min-height: 9.5em;
+  margin-top: 20px;
+}
+.about-text h1 {
+  color: #fff;
+  font-size: 21px;
+  text-align: center;
+  text-wrap: balance;
+}
+.about-body,
+.about-hint {
+  max-width: 34em;
+  margin: 12px auto 0;
+  font-size: 15px;
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+.about-hint {
+  max-width: 39.3em; /* 本文（15px × 34em）と左端をそろえる */
+  margin-top: 6px;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+.about-nav {
+  /* 背の低い画面（横向きのスマホ）でもボタンが常に見えるように */
+  position: sticky;
+  bottom: -22px;
+  flex: 0 0 auto;
+  gap: 10px;
+  margin-bottom: -22px;
+  padding: 8px 0 22px;
+  background: #16161c;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.about-nav button {
+  min-width: 112px;
+  min-height: 44px;
+  white-space: nowrap;
+  padding: 0 18px;
+  border: 1px solid var(--border-hi);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.about-nav .about-next {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #16161c;
+  font-weight: 700;
+}
+.about-panel button:focus-visible,
+.guide-about:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.about-dots {
+  display: flex;
+  gap: 8px;
+}
+.about-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border-hi);
+}
+.about-dots i.on {
+  background: var(--accent);
+}
+@media (max-width: 560px) {
+  .about-panel {
+    padding: 36px 18px 16px;
+  }
+  .about-figure {
+    gap: 12px;
+    height: min(300px, 40vh);
+  }
+  .about-nav {
+    bottom: -16px;
+    margin-bottom: -16px;
+    padding-bottom: 16px;
+  }
+  .about-nav button {
+    min-width: 92px;
+    padding: 0 12px;
+  }
+}
+
 /* ===== ペイントモード / 圧縮モード（共通の全画面エディタ） ===== */
 #paint,
 #compress {

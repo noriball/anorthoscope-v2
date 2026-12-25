@@ -29,6 +29,7 @@ import { RotationRatio } from "./ui/RotationRatio";
 import { ZoomControls } from "./ui/ZoomControls";
 import { PlayButton } from "./ui/PlayButton";
 import { Guide } from "./ui/Guide";
+import { About } from "./ui/About";
 import { CompressEditor } from "./ui/CompressEditor";
 import { ImagePicker } from "./ui/ImagePicker";
 import { SlitPicker, type SlitShape } from "./ui/SlitPicker";
@@ -57,8 +58,12 @@ const view = document.getElementById("view") as HTMLCanvasElement;
 const stage = document.getElementById("stage") as HTMLElement;
 const controlsRoot = document.getElementById("controls") as HTMLElement;
 
+/** 展示用アプリ（kiosk-app）で動いているか。来場者ごとに出し分けられないため、解説は自動で出さない */
+const IS_KIOSK = location.protocol === "anortho-kiosk:" || location.hostname === "127.0.0.1";
+
 const sim = new Simulation(view);
-const guide = new Guide();
+const about = new About();
+const guide = new Guide(() => about.show());
 
 /** スリット形状を index 指定で選択・適用し、id を永続化 */
 function setSlitShape(i: number): void {
@@ -682,6 +687,10 @@ document.addEventListener("fullscreenchange", scheduleResize);
 // （シミュレータ操作はすべてボタン）
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
+    if (about.isOpen) {
+      about.hide();
+      return;
+    }
     guide.hide();
     imagePicker.hide();
     if (sim.getFocus() !== "both") {
@@ -698,7 +707,8 @@ let last = performance.now();
 function loop(now: number): void {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
-  sim.render(dt, state.params, state.paused);
+  // 解説を開いている間は後ろで隠れているので止めておく
+  if (!about.isOpen) sim.render(dt, state.params, state.paused);
   requestAnimationFrame(loop);
 }
 
@@ -737,6 +747,9 @@ async function boot(): Promise<void> {
   if (restoredFromShare) {
     bar.update();
     rotationRatio.update();
+  } else if (!IS_KIOSK) {
+    // 共有リンクで来た人には、見せたい状態をそのまま見せる
+    about.showOnFirstVisit();
   }
   requestAnimationFrame((t) => {
     last = t;
