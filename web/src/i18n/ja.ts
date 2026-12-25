@@ -16,7 +16,7 @@ export const ja = {
   "common.saveFailed": "保存に失敗しました。ブラウザの保存容量が上限に達している可能性があります。",
 
   // ---- 操作ガイド ----
-  "guide.subtitle": "アノルソスコープ 操作ガイド",
+  "guide.subtitle": "アノーソスコープ 操作ガイド",
   "guide.footer": "どこかクリック / ESC で閉じる",
   "guide.rows.playPause.action": "再生 / 停止",
   "guide.rows.playPause.location": "下部バー中央の 再生 ボタン",
@@ -47,7 +47,7 @@ export const ja = {
   "guide.rows.paintAxes.action": "作画: 左＝360°画像、右＝1/K繰り返しパターン",
   "guide.rows.paintAxes.location": "どちらの円にも描ける",
   "guide.rows.paintSymmetry.action": "右のどのピースに描いてもK回対称でコピー",
-  "guide.rows.paintSymmetry.location": "アノルソスコープと同じ幾何",
+  "guide.rows.paintSymmetry.location": "アノーソスコープと同じ幾何",
   "guide.rows.focusClick.action": "円をクリックして拡大 / もう一度クリックで戻る",
   "guide.rows.focusClick.location": "画像上でクリック",
   "guide.rows.focusZoom.action": "拡大表示中はドラッグでパン、－/＋でズーム・リセット",

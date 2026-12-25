@@ -17,7 +17,7 @@ export type FocusMode = "both" | "left" | "right";
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /**
- * アノルソスコープの描画エンジン。
+ * アノーソスコープの描画エンジン。
  *
  * 設計上の要点（クラッシュ対策）:
  *  - 内部解像度をステージ高さ STAGE_MAX_HEIGHT で頭打ちにし、表示は CSS で拡大。
