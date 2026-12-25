@@ -33,11 +33,25 @@ echo "== 1/5: Web アプリをビルド =="
 (cd "$WEB_DIR" && npm run build)
 
 echo "== 2/5: Swift を x86_64 / arm64 それぞれでコンパイル =="
+# 新しい Command Line Tools には、古い macOS 向けの互換ライブラリの Intel 用が入っておらず、
+# そのままだと x86_64 のリンクに失敗する。互換ライブラリは async/await などを古い macOS で
+# 使うためのもので、main.swift では使っていないので外す（使い始めたら要見直し）。
+SWIFT_FLAGS+=(-runtime-compatibility-version none)
+mkdir -p "$BUILD_DIR"
+# 2つを同時にコンパイルする。どちらかが失敗したらここで止まり、前回のアプリは残る
+swiftc -O "${SWIFT_FLAGS[@]}" -target "x86_64-apple-macosx${MIN_MACOS}" "$HERE/Sources/main.swift" -o "$BUILD_DIR/$APP_NAME-x86_64" &
+PID_X86=$!
+swiftc -O "${SWIFT_FLAGS[@]}" -target "arm64-apple-macosx${MIN_MACOS}" "$HERE/Sources/main.swift" -o "$BUILD_DIR/$APP_NAME-arm64" &
+PID_ARM=$!
+FAILED=0
+wait "$PID_X86" || FAILED=1
+wait "$PID_ARM" || FAILED=1
+if [ "$FAILED" -ne 0 ]; then
+  echo "コンパイルに失敗しました（前回のアプリはそのまま残しています）" >&2
+  exit 1
+fi
 # もう一方のバリアントのビルド結果は消さない（自分のアプリだけ作り直す）
 rm -rf "$APP_DIR" "$BUILD_DIR/$APP_NAME"
-mkdir -p "$BUILD_DIR"
-swiftc -O ${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"} -target "x86_64-apple-macosx${MIN_MACOS}" "$HERE/Sources/main.swift" -o "$BUILD_DIR/$APP_NAME-x86_64"
-swiftc -O ${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"} -target "arm64-apple-macosx${MIN_MACOS}" "$HERE/Sources/main.swift" -o "$BUILD_DIR/$APP_NAME-arm64"
 
 echo "== 3/5: lipo で Universal バイナリに結合 =="
 lipo -create "$BUILD_DIR/$APP_NAME-x86_64" "$BUILD_DIR/$APP_NAME-arm64" -output "$BUILD_DIR/$APP_NAME"
