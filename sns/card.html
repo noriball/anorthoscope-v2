@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!-- SNS用画像（1200×630）の元。ヘッドレス Chrome で撮って web/public/sns-card.png にする -->
+<html lang="en"><meta charset="utf-8" />
+<style>
+  body { margin: 0; width: 1200px; height: 630px; background: #4a4c54; color: #fff; position: relative; overflow: hidden;
+    font-family: system-ui, -apple-system, sans-serif; text-align: center; }
+  canvas { position: absolute; left: 0; top: 0; }
+  h1 { position: absolute; left: 0; right: 0; top: 474px; margin: 0; font-size: 62px; line-height: 1; font-weight: 700; letter-spacing: -0.01em; }
+  p { position: absolute; left: 0; right: 0; top: 556px; margin: 0; font-size: 31px; line-height: 1; color: #ffd23c; font-weight: 600; }
+</style>
+<canvas id="c" width="1200" height="630"></canvas>
+<h1>Anorthoscope Simulator</h1>
+<p>One flower, four slits. Why do you see five?</p>
+<script>
+  const img = new Image();
+  img.onload = () => {
+    const ctx = document.getElementById("c").getContext("2d");
+    const R = 205, Y = 242, L = 335, X = 865, TAU = Math.PI * 2;
+    const disc = (x, angle) => {
+      ctx.save();
+      ctx.translate(x, Y);
+      ctx.rotate(angle);
+      ctx.drawImage(img, -R, -R, R * 2, R * 2);
+      ctx.restore();
+    };
+    const clip = (x, from, to) => {
+      ctx.beginPath();
+      ctx.moveTo(x, Y);
+      ctx.arc(x, Y, R, from, to);
+      ctx.closePath();
+      ctx.clip();
+    };
+    // 左：歪んだ絵
+    ctx.save(); clip(L, 0, TAU); disc(L, 0); ctx.restore();
+    // 右：1:-4 で見える像。角度 φ の位置には、絵の角度 5φ の部分が見える
+    const N = 2400;
+    ctx.fillStyle = "#fcf8f0"; ctx.beginPath(); ctx.arc(X, Y, R, 0, TAU); ctx.fill();
+    for (let i = 0; i < N + 20; i++) {
+      const phi = (i / N) * TAU;
+      ctx.save();
+      clip(X, phi, phi + 0.02); // 次の扇形で上書きされるので、広めに重ねて継ぎ目を消す
+      disc(X, -4 * phi);
+      ctx.restore();
+    }
+    // 4本のスリットが通ったあとの、うすい残像の陰
+    const g = ctx.createConicGradient(0.28, X, Y);
+    for (let q = 0; q < 4; q++) {
+      g.addColorStop(q / 4, "rgba(74,76,84,0.38)");
+      g.addColorStop((q + 0.999) / 4, "rgba(74,76,84,0)");
+    }
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(X, Y, R + 0.5, 0, TAU); ctx.fill();
+    // 矢印
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 7; ctx.lineCap = ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(566, Y); ctx.lineTo(634, Y); ctx.moveTo(612, Y - 21); ctx.lineTo(634, Y); ctx.lineTo(612, Y + 21); ctx.stroke();
+  };
+  img.src = "../web/public/data/01.png";
+</script>
+</html>
